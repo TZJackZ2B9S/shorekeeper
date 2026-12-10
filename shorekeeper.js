@@ -890,34 +890,99 @@
     revealVisible();
   }
 
-  /* ---- light a star ---- */
+  /* ---- light a star (global Supabase persistence + local fallback) ---- */
+  var SUPABASE_REST = "https://qtwkkiqaqtkpubypkuqh.supabase.co/rest/v1";
+  var SUPABASE_KEY = "sb_publishable_2iVSWxLlPi4k08cZFbA94Q_8dsPGKkX";
   var lit = 0;
+  var serverLit = null;
+  var pendingStars = 0;
+  var lastStarClick = 0;
   var countEl = document.getElementById("lit-count");
   var whisperEl = document.getElementById("lit-whisper");
   var lightBtn = document.getElementById("light-btn");
   var orbIcon = lightBtn.querySelector(".star-orb");
 
   function updateLitStatus(n){
-    if (!n){ countEl.textContent = ""; whisperEl.textContent = ""; return; }
     countEl.textContent = "已为她点亮 " + n + " 颗星";
-    if (n < 5) whisperEl.textContent = "星尘已汇入黑海岸的数据星河。";
-    else if (n < 12) whisperEl.textContent = "群星渐明，泰缇斯的演算正在被温柔改写。";
+    if (n === 0) whisperEl.textContent = "黑海岸的共享星海，等待第一颗星亮起。";
+    else if (n < 5) whisperEl.textContent = "星尘已汇入黑海岸的共享星海。";
+    else if (n < 12) whisperEl.textContent = "群星渐明，来自各地的微光正在改写泰缇斯的演算。";
     else whisperEl.textContent = "繁星相连，此夜的黑海岸永不孤寂。";
   }
+
+  function hydrateSkyStars(n){
+    if (litStars.length || !n) return;
+    var restoreCount = Math.min(n, 24);
+    for (var ri = 0; ri < restoreCount; ri++) litStars.push(makeLitStar());
+  }
+
   try {
-    var savedCount = Number(localStorage.getItem("shorekeeper.stars"));
-    if (Number.isSafeInteger(savedCount) && savedCount > 0){
-      lit = savedCount;
+    var cachedGlobal = Number(localStorage.getItem("shorekeeper.globalStars"));
+    if (Number.isSafeInteger(cachedGlobal) && cachedGlobal >= 0){
+      lit = cachedGlobal;
       updateLitStatus(lit);
-      var restoreCount = Math.min(lit, 24);
-      for (var ri = 0; ri < restoreCount; ri++) litStars.push(makeLitStar());
+      hydrateSkyStars(lit);
+    } else {
+      updateLitStatus(0);
     }
-  } catch (error) {}
+  } catch (error) {
+    updateLitStatus(0);
+  }
+
+  if (typeof fetch === "function"){
+    fetch(SUPABASE_REST + "/star_counter?id=eq.shorekeeper&select=count", {
+      headers: { apikey: SUPABASE_KEY, Accept: "application/json" },
+      cache: "no-store"
+    })
+    .then(function(res){ return res.ok ? res.json() : Promise.reject(res.status); })
+    .then(function(rows){
+      var remote = rows && rows[0] ? Number(rows[0].count) : NaN;
+      if (Number.isSafeInteger(remote) && remote >= 0){
+        serverLit = remote;
+        lit = Math.max(pendingStars, serverLit + pendingStars);
+        updateLitStatus(lit);
+        hydrateSkyStars(lit);
+        try { localStorage.setItem("shorekeeper.globalStars", String(serverLit)); } catch (e) {}
+      }
+    })
+    .catch(function(){ /* Keep cached count if offline or blocked. */ });
+  }
 
   lightBtn.addEventListener("click", function(e){
-    lit++;
-    try { localStorage.setItem("shorekeeper.stars", String(lit)); } catch (error) {}
+    var now = performance.now();
+    if (now - lastStarClick < 220) return;
+    lastStarClick = now;
+
+    pendingStars++;
+    lit = (serverLit !== null ? Math.max(lit + 1, serverLit + pendingStars) : lit + 1);
     updateLitStatus(lit);
+    try { localStorage.setItem("shorekeeper.globalStars", String(lit)); } catch (error) {}
+
+    if (typeof fetch === "function"){
+      fetch(SUPABASE_REST + "/rpc/light_shorekeeper_star", {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: "{}"
+      })
+      .then(function(res){ return res.ok ? res.json() : Promise.reject(res.status); })
+      .then(function(newCount){
+        pendingStars = Math.max(0, pendingStars - 1);
+        var remote = Number(newCount);
+        if (Number.isSafeInteger(remote) && remote >= 0){
+          serverLit = serverLit === null ? remote : Math.max(serverLit, remote);
+          lit = Math.max(lit, serverLit + pendingStars);
+          updateLitStatus(lit);
+          try { localStorage.setItem("shorekeeper.globalStars", String(serverLit)); } catch (err) {}
+        }
+      })
+      .catch(function(){
+        pendingStars = Math.max(0, pendingStars - 1);
+      });
+    }
 
     var r = orbIcon.getBoundingClientRect();
     var sx = r.left ? (r.left + r.width / 2) : (e.clientX || W * .25);
