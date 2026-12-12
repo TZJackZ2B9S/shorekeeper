@@ -8,9 +8,7 @@
 <meta name="description" content="在黑海岸翻阅守岸人的档案与心声，聆听她的低语，为她点亮一颗星，或在花房弹奏《繁星、新生，与你》。">
 <link rel="icon" href="assets/butterfly.svg">
 <title>守岸人 · 星海纪念页</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" href="assets/fonts/shore-serif.woff2" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("js");</script>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -45,52 +43,109 @@
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.5 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
-    <linearGradient id="bf-fore" gradientUnits="userSpaceOnUse" x1="98" y1="76" x2="34" y2="10">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".96"/>
-      <stop offset=".16" stop-color="#b5f4ff" stop-opacity=".9"/>
-      <stop offset=".42" stop-color="#4fd6ff" stop-opacity=".82"/>
-      <stop offset=".76" stop-color="#1993ff" stop-opacity=".64"/>
-      <stop offset="1" stop-color="#2e4de0" stop-opacity=".46"/>
-    </linearGradient>
-    <linearGradient id="bf-hind" gradientUnits="userSpaceOnUse" x1="96" y1="78" x2="38" y2="104">
-      <stop offset="0" stop-color="#f0fdff" stop-opacity=".92"/>
-      <stop offset=".32" stop-color="#6ee1ff" stop-opacity=".78"/>
-      <stop offset=".75" stop-color="#229bff" stop-opacity=".58"/>
-      <stop offset="1" stop-color="#3352e0" stop-opacity=".44"/>
-    </linearGradient>
-    <linearGradient id="bf-far" gradientUnits="userSpaceOnUse" x1="104" y1="72" x2="52" y2="6">
-      <stop offset="0" stop-color="#9feaff" stop-opacity=".82"/>
-      <stop offset=".42" stop-color="#1fa8ff" stop-opacity=".64"/>
-      <stop offset="1" stop-color="#2238c8" stop-opacity=".42"/>
-    </linearGradient>
-    <linearGradient id="bf-dim-fore" gradientUnits="userSpaceOnUse" x1="98" y1="76" x2="34" y2="10">
-      <stop offset="0" stop-color="#dcf9ff" stop-opacity=".92"/>
-      <stop offset=".18" stop-color="#6ad8ff" stop-opacity=".85"/>
-      <stop offset=".48" stop-color="#2f66ff" stop-opacity=".72"/>
-      <stop offset=".82" stop-color="#402ad4" stop-opacity=".56"/>
-      <stop offset="1" stop-color="#141859" stop-opacity=".44"/>
-    </linearGradient>
-    <linearGradient id="bf-dim-hind" gradientUnits="userSpaceOnUse" x1="96" y1="78" x2="38" y2="104">
-      <stop offset="0" stop-color="#cef4ff" stop-opacity=".88"/>
-      <stop offset=".35" stop-color="#489dff" stop-opacity=".72"/>
-      <stop offset=".78" stop-color="#3a33cc" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#151b5e" stop-opacity=".42"/>
-    </linearGradient>
-    <linearGradient id="bf-crystal" gradientUnits="userSpaceOnUse" x1="96" y1="74" x2="62" y2="42">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
-      <stop offset=".55" stop-color="#b4f5ff" stop-opacity=".42"/>
-      <stop offset="1" stop-color="#61c8ff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bf-body" gradientUnits="userSpaceOnUse" x1="110" y1="66" x2="58" y2="92">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset=".42" stop-color="#cbf4ff"/>
-      <stop offset="1" stop-color="#4bbaff" stop-opacity=".5"/>
-    </linearGradient>
-    <radialGradient id="bf-core" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
-      <stop offset=".48" stop-color="#b5ecff" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#b5ecff" stop-opacity="0"/>
+    <!-- Half of the butterfly, mirrored around the thorax at (90,70). -->
+    <radialGradient id="bf-night" gradientUnits="userSpaceOnUse" cx="85" cy="72" r="79">
+      <stop stop-color="#ccfbff"/><stop offset=".15" stop-color="#155486"/>
+      <stop offset=".44" stop-color="#102d57"/><stop offset=".76" stop-color="#0b142e"/>
+      <stop offset=".92" stop-color="#080f24"/><stop offset="1" stop-color="#030611"/>
     </radialGradient>
+    <radialGradient id="bf-sea" gradientUnits="userSpaceOnUse" cx="67" cy="88" r="39">
+      <stop stop-color="#2183b4"/><stop offset=".5" stop-color="#103664"/><stop offset=".88" stop-color="#0e1d45"/><stop offset="1" stop-color="#070b1c"/>
+    </radialGradient>
+    <linearGradient id="bf-tide" x2=".5" y2="1">
+      <stop stop-color="#eaffff"/><stop offset=".32" stop-color="#42ccf7"/><stop offset=".74" stop-color="#175bb0"/><stop offset="1" stop-color="#0c1034"/>
+    </linearGradient>
+    <linearGradient id="bf-flame" gradientUnits="userSpaceOnUse" x1="88" y1="70" x2="43" y2="30">
+      <stop stop-color="white"/><stop offset=".32" stop-color="#94ffef"/><stop offset=".69" stop-color="#ffe99a"/><stop offset="1" stop-color="#e69b38"/>
+    </linearGradient>
+    <radialGradient id="bf-core"><stop stop-color="white"/><stop offset=".28" stop-color="#d6ffff"/><stop offset="1" stop-color="#87dbff" stop-opacity="0"/></radialGradient>
+    <filter id="ink-grain" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".17 .12" numOctaves="3" seed="7" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="wing-dust" patternUnits="userSpaceOnUse" width="90" height="140">
+      <image id="wing-sky" width="90" height="140"/>
+    </pattern>
+    <g id="wing-light">
+      <path fill="#b6eaff" opacity=".49" d="M0-5L.48-.55 3.5 0 .48.55 0 5-.48.55-3.5 0-.48-.55Z"/>
+      <circle r=".94" fill="#f1ffff"/>
+    </g>
+    <!-- Side elevation. Both pairs hinge on the thorax at (122,90). -->
+    <radialGradient id="side-blue" gradientUnits="userSpaceOnUse" cx="119" cy="89" r="106">
+      <stop stop-color="white"/><stop offset=".12" stop-color="#c2f6ff"/>
+      <stop offset=".31" stop-color="#5799e1"/><stop offset=".58" stop-color="#21375f"/>
+      <stop offset=".86" stop-color="#0d1529"/><stop offset="1" stop-color="#050916"/>
+    </radialGradient>
+    <linearGradient id="side-gold" gradientUnits="userSpaceOnUse" x1="52" y1="29" x2="113" y2="87">
+      <stop stop-color="#d6ad68"/><stop offset=".35" stop-color="#fff0ad"/>
+      <stop offset=".7" stop-color="#ffffed"/><stop offset="1" stop-color="#aef5ff"/>
+    </linearGradient>
+    <pattern id="side-dust" href="#wing-dust" patternTransform="translate(2 -6) scale(1.34 1.03)"/>
+    <path id="side-sail" d="M122 91C114 50 98 29 58 21C38 17 22 16 5 5Q20 17 33 20Q49 26 45 37L42 34Q41 41 46 46L42 44Q43 53 53 58L49 57Q51 66 62 68Q51 68 47 57C43 69 58 80 74 81L67 82Q80 93 122 91Z"/>
+    <path id="side-skirt" d="M122 88C96 83 79 76 65 83Q45 91 37 76C41 87 52 90 57 90Q62 90 63 100L60 97Q62 108 75 109C61 110 48 121 30 120C10 119 14 106 3 100C11 112 3 122 27 124C47 126 68 110 84 113Q99 115 108 102Z"/>
+    <g id="side-fore">
+      <use href="#side-sail" fill="url(#side-blue)"/>
+      <use href="#side-sail" fill="url(#side-dust)"/>
+      <path fill="url(#side-gold)" d="M50 23Q60 23 67 32Q57 27 50 23Z M113 81Q101 45 77 36C65 32 66 40 75 49Q82 57 94 62L86 51Q102 65 113 81Z M107 80Q93 65 77 61L82 65Q72 58 60 59Q66 69 83 68L79 66Q95 71 107 80Z M92 50Q104 59 109 69L106 59Z"/>
+      <path fill="#b6faff" d="M120 87C101 73 93 73 86 73L93 76L83 75Q87 80 104 81L101 79Z"/>
+      <path fill="#060d21" d="M46 49Q38 42 38 35L42 47Z M47 63L39 54Q40 62 47 63Z M66 78Q38 73 39 53Q44 71 66 78Z"/>
+      <use href="#wing-light" transform="translate(57 47) scale(1.06)"/>
+      <use href="#wing-light" transform="translate(80 32) scale(.55)"/>
+    </g>
+    <g id="side-hind">
+      <use href="#side-skirt" fill="url(#side-blue)"/>
+      <use href="#side-skirt" fill="url(#side-dust)"/>
+      <path fill="url(#side-gold)" d="M116 90C96 80 73 79 74 90Q75 97 87 98C76 89 94 85 116 90Z M112 93Q98 94 88 103L97 101L94 105Q107 101 112 93Z"/>
+      <path fill="#080f23" d="M58 88Q35 85 40 65Q29 82 58 88Z M26 123Q7 113 2 96Q5 125 26 123Z"/>
+      <use href="#wing-light" transform="translate(70 104) scale(1.2)"/>
+    </g>
+    <g id="side-body">
+      <path fill="#9ec9e4" d="M94 102Q112 92 124 85Q135 81 129 89Q117 99 94 102Z"/>
+      <path stroke="#b7e7fe" fill="none" d="M127 86Q140 65 156 68 M127 86Q138 75 151 77"/>
+      <ellipse cx="119" cy="88" rx="22" ry="17" fill="url(#bf-core)"/>
+      <use href="#wing-light" transform="translate(121 88) scale(2)"/>
+    </g>
+    <g id="side-butterfly">
+      <g transform="translate(122 90) matrix(.73 0 -1.12 1 0 0) translate(-122 -90)">
+        <use href="#side-hind"/><use href="#side-fore"/>
+      </g>
+      <use href="#side-body"/><use href="#side-hind"/><use href="#side-fore"/>
+    </g>
+    <g id="ink-fore">
+      <path id="shape-fore" d="M90 71C87 43 65 18 37 11Q12 5 4 -2C7 6 11 10 19 16L12 13Q15 21 22 23C10 23 13 37 28 39L23 41L29 44Q17 44 19 39C12 48 22 49 21 54L16 51C20 64 34 70 51 70L44 72Q68 81 90 71Z"/>
+      <use href="#shape-fore" fill="url(#bf-night)"/>
+      <use href="#shape-fore" fill="url(#wing-dust)" opacity=".86"/>
+      <path fill="#1c72b4" opacity=".15" d="M83 63Q68 31 29 19L42 29L27 24Q48 36 50 44L34 37L63 54L52 53L74 64Z"/>
+      <path fill="url(#bf-flame)" d="M89 70L80 59L82 64Q75 40 55 35L60 40Q51 39 51 32Q49 26 40 28L45 30Q45 34 52 36C46 35 54 42 59 43L56 40Q65 44 72 56L68 54L74 62L76 60L83 69Z M42 28Q36 27 33 20L41 23Z M73 64L64 60L60 54L62 60L57 59Q60 65 73 64Z"/>
+      <path fill="#030815" d="M32 67Q12 66 7 55Q14 64 31 63L25 62L48 68Z M14 30L6 23L11 31Z M29 13L18 3L28 8Z"/>
+      <g class="wing-glints">
+        <use href="#wing-light" transform="translate(28 32) scale(.65)"/>
+        <use href="#wing-light" transform="translate(44 48) rotate(14)"/>
+        <use href="#wing-light" transform="translate(59 59) scale(.48)"/>
+        <use href="#wing-light" transform="translate(58 27) scale(.55)"/>
+      </g>
+      <path fill="#070c20" d="M19 49Q9 49 7 37Q5 46 14 51L10 52L18 54Z M9 14L3 9L4 13Z M13 58L4 52L9 58Z M21 65L14 63L18 66Z"/>
+    </g>
+    <g id="ink-hind">
+      <path id="shape-hind" d="M90 69C73 62 59 75 44 71Q32 68 22 73L9 70Q15 76 24 76L18 79Q36 76 37 88Q39 102 49 104L47 101Q58 112 71 102Q82 96 90 69Z"/>
+      <use href="#shape-hind" fill="url(#bf-sea)"/>
+      <use href="#shape-hind" fill="url(#wing-dust)" opacity=".86"/>
+      <path id="shape-tail" d="M87 76C67 88 68 100 55 106L62 104Q59 111 50 114L59 111Q49 120 39 123Q53 122 57 119L49 126Q65 120 68 115Q64 125 48 135C65 129 75 117 76 107Q75 113 71 113C88 105 83 88 87 76Z"/>
+      <use href="#shape-tail" fill="url(#bf-tide)"/>
+      <use href="#shape-tail" fill="url(#wing-dust)" opacity=".86"/>
+      <path fill="#213a86" d="M69 103Q61 121 42 124Q54 125 59 122L49 132Q64 124 69 103Z"/>
+      <path fill="url(#bf-flame)" d="M88 72L74 70L65 75L70 75L56 83L61 82L57 89Q68 84 71 80L67 81L74 76L73 80L79 75L77 73Z M88 75L77 82L71 94L79 88L77 88Z M84 85L80 96L83 92Z"/>
+      <g class="wing-glints">
+        <use href="#wing-light" transform="translate(48 86) scale(.59)"/>
+        <use href="#wing-light" transform="translate(64 97) rotate(18) scale(.83)"/>
+        <use href="#wing-light" transform="translate(68 111) scale(.5)"/>
+      </g>
+    </g>
+    <g id="ink-half"><use href="#ink-hind"/><use href="#ink-fore"/></g>
+    <g id="ink-butterfly">
+      <use href="#ink-half"/><use href="#ink-half" transform="translate(180 0) scale(-1 1)"/>
+      <ellipse cx="90" cy="72" rx="16" ry="23" fill="url(#bf-core)"/>
+    </g>
   </defs>
 </svg>
 
@@ -121,6 +176,18 @@
     <div class="hero" id="hero">
       <div class="scene-mist" aria-hidden="true"></div>
       <div class="hero-rays" aria-hidden="true"></div>
+      <svg class="orrery" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+        <defs>
+          <path id="north-star" d="M0-11 2-2 8 0 2 2 0 11 -2 2 -8 0 -2-2Z" fill="#e1fcff"/>
+          <linearGradient id="orbit-light" x2=".8" y2="1"><stop stop-color="#c9ebfb"/><stop offset=".48" stop-color="#a6edff" stop-opacity=".14"/><stop offset="1" stop-color="#ffe3ae"/></linearGradient>
+        </defs>
+        <g stroke="url(#orbit-light)" stroke-width=".65">
+          <circle cx="300" cy="300" r="265"/><circle cx="300" cy="300" r="245" stroke-dasharray="1 5"/>
+          <ellipse cx="300" cy="300" rx="298" ry="132" transform="rotate(-31 300 300)"/>
+          <path d="M35 300A265 265 0 0 1 300 35" stroke-width="6" stroke-dasharray=".8 13.08"/>
+        </g>
+        <use href="#north-star" x="88" y="141"/><use href="#north-star" x="512" y="459"/><use href="#north-star" x="565" y="300"/>
+      </svg>
       <picture class="hero-img" data-art="0">
         <source id="mobile-art" media="(max-width: 640px)" srcset="assets/butterfly-sea-mobile.webp">
         <img id="hero-img" src="assets/butterfly-sea.webp" fetchpriority="high" alt="蓝蝶与花海之间，守岸人向漂泊者张开双臂。">
@@ -153,7 +220,7 @@
         <a class="scroll-hint" href="#profile"><i></i><span>沿岸向下</span></a>
         <div class="gallery" role="group" aria-label="切换星海画集插画">
           <button id="prev-art" type="button" aria-label="上一幅插画"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
-          <div class="art-name" aria-live="polite"><span id="art-title">群蝶入海</span><small lang="en">GALLERY <b id="art-index">01</b> / 03</small></div>
+          <div class="art-name" aria-live="polite"><span id="art-title">群蝶入海</span><small lang="en">GALLERY <b id="art-index">01</b> / 04</small></div>
           <button id="next-art" type="button" aria-label="下一幅插画"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
       </div>
@@ -167,13 +234,13 @@
     </div>
     <div class="intro-grid">
       <figure class="profile-portrait" data-reveal="scale">
-        <img src="assets/starlit-tide.webp" alt="极光下的守岸人" loading="lazy">
+        <img src="assets/full-length.webp" alt="守岸人的全身立绘" loading="lazy">
         <figcaption><em lang="en">The Second Instance</em><span>第二实例</span></figcaption>
       </figure>
       <div class="profile-copy">
-        <p data-reveal="rise">守岸人通体由<strong>高纯度回音能量晶体</strong>聚合而成，在黑海岸的记录中被称为「第二实例」。她因漂泊者的唤醒而显现，最初只将自己视作没有梦境与渴望的造物：「我是守岸人，因你而被制造出的工具。」</p>
-        <p data-reveal="rise" style="--d:.1s">漂泊者离去后，她独自接过泰缇斯系统的权限，以自身作为演算介质，让海量的悲鸣数据日复一日流经身体。每一次解析与复现，她都要切身承受灾厄的余响；晶体黯淡碎裂后，便再捕获新的回音填补——肩臂与小腿上那些如潮水般的弦状波痕，正是这样留下的。</p>
-        <p data-reveal="rise" style="--d:.2s">她在黑海岸<strong>静静守望了二十余年</strong>，将逝去成员的频率细心织入地下数据星河，化作永不熄灭的「星星」。清冷、超然物外——而除职责之外她所拥有的一切，牵挂、酸涩、温柔与渴望，都在与你重逢之后悄然生长。</p>
+        <p data-reveal="rise">漂泊者触碰晶体时，守岸人第一次睁开眼睛。黑海岸的记录称她为「第二实例」。构成她身体的，是<strong>高纯度的回音能量晶体</strong>。</p>
+        <p data-reveal="rise" style="--d:.1s">漂泊者离开后，她接管了泰缇斯系统。每推演一次悲鸣，她都要亲历那场灾难。耗尽能量的晶体从身上剥落，她再捕获回音，补好缺口。</p>
+        <p data-reveal="rise" style="--d:.2s">黑海岸的地下没有四季，却有一片星空。<strong>二十余年间</strong>，她把离世同伴的频率化作星星。仰起头，就能认出每一个人。</p>
       </div>
       <dl class="facts" data-reveal="scale">
         <div><dt>身份</dt><dd>黑海岸守岸人</dd></div>
@@ -266,6 +333,30 @@
     </div>
   </section>
 
+  <section class="keepsakes" aria-labelledby="keepsakes-h">
+    <div class="section-title" data-reveal="rise">
+      <div><span lang="en">KEEPSAKES</span><h2 id="keepsakes-h">她珍藏的事物</h2></div><i aria-hidden="true"></i>
+    </div>
+    <div class="objects">
+      <article data-reveal="rise">
+        <img src="assets/crystal.webp" width="1024" height="1024" loading="lazy" alt="从她身上剥落的深蓝色晶体">
+        <h3>陨坏死星</h3>
+        <p>晶体耗尽了能量，便从她身上脱落。守岸人把碎片一一拾起。每一块，都曾经是她。</p>
+      </article>
+      <article data-reveal="rise" style="--d:.09s">
+        <img src="assets/timepiece.webp" width="1024" height="1024" loading="lazy" alt="星光在两端流转的沙漏">
+        <h3>周期时计</h3>
+        <p>漂泊者送给她一只不用翻转的沙漏。星光在两端往返一次，正好四十二天，够泰缇斯完成一次推演。</p>
+      </article>
+      <article data-reveal="rise" style="--d:.18s">
+        <img src="assets/record.webp" width="1024" height="1024" loading="lazy" alt="金环环绕的蓝色唱片">
+        <h3>「我们」</h3>
+        <p>她把风雪、鲸歌和五十多种语言收进一张唱片。唱片的最后一段，留给了你们的合奏。</p>
+        <a href="#piano">去花房合奏 <svg class="icon" aria-hidden="true"><use href="#i-music"/></svg></a>
+      </article>
+    </div>
+  </section>
+
   <section id="voices" aria-labelledby="quotes-h">
     <div class="section-title">
       <div><span lang="en">HER WORDS</span><h2 id="quotes-h">她说过的话</h2></div>
@@ -304,6 +395,10 @@
       <div><span lang="en">THE CONSERVATORY PIANO</span><h2 id="piano-h">花房的钢琴</h2></div>
       <i aria-hidden="true"></i>
     </div>
+    <div class="recital" data-reveal="blur">
+      <img src="assets/piano-sea.jpg" alt="守岸人在海边的琴键前望向你" loading="lazy" width="3300" height="1414">
+      <blockquote>「如果我也能作出自己的曲子，<br>你可以当我的第一个听众吗？」</blockquote>
+    </div>
     <div class="music-room">
       <div class="score-leaf">
         <header class="score-heading">
@@ -324,7 +419,9 @@
         </div>
       </div>
       <div class="keybed">
-        <div id="note-cue" hidden aria-hidden="true"></div>
+        <div class="soundboard" aria-hidden="true">
+          <svg viewBox="0 0 180 140"><use href="#ink-butterfly"/></svg>
+        </div>
         <div class="keys" id="keys" role="group" aria-label="花房钢琴"></div>
         <div id="hand-guide" hidden aria-hidden="true">
           <svg viewBox="550 223 625 1770" focusable="false">
@@ -334,7 +431,7 @@
         </div>
       </div>
       <p class="piano-kbd-hint">键盘弹奏：白键 <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> · 黑键 <kbd>E</kbd> <kbd>R</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>I</kbd> <kbd>P</kbd></p>
-      <p class="piano-note">「如果我也能作出自己的曲子，你可以当我的第一个听众吗？」</p>
+
     </div>
   </section>
 
@@ -346,7 +443,8 @@
     《鸣潮》与守岸人形象及中文配音版权归库洛游戏所有<br>
     《繁星、新生，与你》简谱整理 · Akalexy<br>
     钢琴采样 · Alexander Holm，<a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano v3</a>（节选、响度调整与转码，<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）<br>
-    图标与角色语音直链取自 <a href="https://wiki.kurobbs.com/mc/item/1286814658335739904" target="_blank" rel="noopener">库街区 · 鸣潮图鉴</a><br>
+    立绘、藏品、图标与语音取自 <a href="https://wiki.kurobbs.com/mc/item/1286814658335739904" target="_blank" rel="noopener">库街区 · 鸣潮图鉴</a><br>
+    海边钢琴画面来自 <a href="https://gamergen.com/actualites/wuthering-waves-ce-concurrent-genshin-impact-enfin-date-ps5-version-2-0-338010-3" target="_blank" rel="noopener">《鸣潮》1.3 宣传图集</a><br>
     角色资料参考 <a href="https://wuwa.huijiwiki.com/wiki/%E5%AE%88%E5%B2%B8%E4%BA%BA" target="_blank" rel="noopener">鸣潮百科 · 守岸人</a>
     与 <a href="https://wuwa.huijiwiki.com/wiki/%E5%AE%88%E5%B2%B8%E4%BA%BA/%E6%A1%A3%E6%A1%88" target="_blank" rel="noopener">守岸人档案</a> · <a href="https://drive.google.com/drive/folders/1m2Z3ZWhPkAabI1NTr2nzYvX-i0IrpVKF" target="_blank" rel="noopener">守岸人壁纸来源</a></p>
   </footer>

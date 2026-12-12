@@ -1,13 +1,13 @@
 (() => {
   "use strict";
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const room = document.querySelector("#piano");
+  const instrument = room.querySelector(".music-room");
   const music = document.querySelector("#shore-music");
   const musicToggle = document.querySelector("#music-toggle");
   const musicLabel = document.querySelector("#music-label");
   const keyboard = document.querySelector("#keys");
   const hand = document.querySelector("#hand-guide");
-  const noteCue = document.querySelector("#note-cue");
   const score = document.querySelector("#score");
   const status = document.querySelector("#lesson-status");
   const demo = document.querySelector("#demo");
@@ -212,15 +212,21 @@
     }
     return audio;
   }
+  const preparing = "正在准备钢琴音色…";
+  function cancelPendingSound() {
+    soundRequest++;
+    if (status.textContent === preparing) status.textContent = "轻触琴键自由弹奏。";
+  }
   async function withPiano(action) {
     const request = ++soundRequest;
     try {
       const ctx = audioContext();
       const resume = ctx.state === "running" ? null : ctx.resume();
-      if (!samples) status.textContent = "正在准备钢琴音色…";
+      if (!samples) status.textContent = preparing;
       await Promise.all([preparePiano(), resume]);
-      if (request !== soundRequest || document.hidden || !roomIsVisible()) return;
-      if (status.textContent === "正在准备钢琴音色…") status.textContent = "轻触琴键自由弹奏。";
+      if (request !== soundRequest) return;
+      if (status.textContent === preparing) status.textContent = "轻触琴键自由弹奏。";
+      if (document.hidden || !roomIsVisible()) return;
       window.dispatchEvent(new CustomEvent("shore:piano-active"));
       action();
     } catch {
@@ -287,17 +293,18 @@
     }
   }
   function spawnNoteSpark(key) {
-    if (reducedMotion || !key) return;
+    if (reducedMotion.matches || !key) return;
     const rect = key.getBoundingClientRect();
     if (!rect.width || rect.bottom < 0 || rect.top > window.innerHeight) return;
     const note = document.createElement("span");
     note.className = "note-spark";
     note.setAttribute("aria-hidden", "true");
-    note.textContent = Math.random() < .65 ? "♪" : "✦";
-    note.style.left = (rect.left + rect.width * (.35 + Math.random() * .3)) + "px";
-    note.style.top = (rect.top + rect.height * .26) + "px";
+    note.innerHTML = '<svg viewBox="0 0 180 140"><use href="#side-butterfly"/></svg>';
+    const origin = instrument.getBoundingClientRect();
+    note.style.left = (rect.left - origin.left + rect.width * (.35 + Math.random() * .3)) + "px";
+    note.style.top = (rect.top - origin.top + rect.height * .26) + "px";
     note.style.setProperty("--dx", ((Math.random() - .5) * 38).toFixed(1) + "px");
-    document.body.appendChild(note);
+    instrument.appendChild(note);
     setTimeout(() => note.remove(), 1500);
   }
   function glow(key, ms) {
@@ -375,7 +382,7 @@
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     const midi = keyMap[event.code];
-    if (!midi || !roomIsVisible()) return;
+    if (!midi || !isVisible(keyboard)) return;
     event.preventDefault();
     withPiano(() => press(midi));
   });
@@ -390,10 +397,6 @@
       const top = key.y - region.y + key.height * (target.classList.contains("sharp") ? .72 : .80);
       hand.style.top = top + "px";
       hand.style.height = "calc(" + (region.height - top) + "px + var(--hand-overhang))";
-    }
-    if (!noteCue.hidden) {
-      const pad = 26;
-      noteCue.style.left = Math.max(pad, Math.min(region.width - pad, centerX)) + "px";
     }
   }
   new ResizeObserver(positionHand).observe(keybed);
@@ -433,18 +436,10 @@
     target = event?.midi ? keys.get(event.midi) : null;
     const showGuide = Boolean(target && mode === "practice");
     hand.hidden = !showGuide;
-    noteCue.hidden = !showGuide;
-    if (!showGuide) keybed.classList.remove("cue-open");
     if (event) event.cell.classList.add("current");
     if (target) {
       target.classList.add("guide-key");
-      if (showGuide) {
-        noteCue.replaceChildren(numberGlyph(event.degree, event.dots));
-        const pitch = document.createElement("small");
-        pitch.textContent = pitchName(event.midi);
-        noteCue.append(pitch);
-        positionHand();
-      }
+      if (showGuide) positionHand();
     }
   }
   function stopLesson(message, letRing = false) {
@@ -502,7 +497,6 @@
     if (timingPhase !== phase) {
       timingPhase = phase;
       keyboard.dataset.phase = phase;
-      keybed.classList.toggle("cue-open", ready);
       status.textContent = ready ? "拍点 · " + pitch : "跟随指尖弹 " + pitch;
     }
     const progress = Math.max(0, Math.min(1, remaining / approachMs));
@@ -554,10 +548,14 @@
 
   if (location.hash === "#piano") room.scrollIntoView({behavior: "instant"});
   let pianoVisible = roomIsVisible();
+  document.body.classList.toggle("at-piano", pianoVisible);
   music.volume = BGM_FULL;
 
   function roomIsVisible() {
-    const rect = room.getBoundingClientRect();
+    return isVisible(room);
+  }
+  function isVisible(element) {
+    const rect = element.getBoundingClientRect();
     return rect.top < innerHeight && rect.bottom > document.querySelector(".mast").offsetHeight;
   }
   function rampVolume(target, ms = 360) {
@@ -633,7 +631,8 @@
     const visible = roomIsVisible();
     if (visible === pianoVisible) return;
     pianoVisible = visible;
-    if (!visible) soundRequest++;
+    document.body.classList.toggle("at-piano", visible);
+    if (!visible) cancelPendingSound();
     if (!visible && mode !== "free") stopLesson("已离开琴台，练习已停止。");
     syncMusic();
   }
@@ -641,7 +640,7 @@
   window.addEventListener("scroll", updateRoom, {passive:true});
   window.addEventListener("resize", updateRoom);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) soundRequest++;
+    if (document.hidden) cancelPendingSound();
     if (document.hidden && mode !== "free") stopLesson("练习已暂停。");
     syncMusic();
   });

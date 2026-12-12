@@ -1,5 +1,6 @@
 (function(){
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduced = motionPreference.matches;
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   /* ================= offscreen soft glow sprites ================= */
@@ -61,7 +62,15 @@
     };
   }
   function resize(){
+    cursorTrail.length = 0;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.8);
+    if (W && H && butterflies){
+      for (const b of butterflies){
+        b.x *= window.innerWidth / W;
+        b.y *= window.innerHeight / H;
+        b.trail.length = 0;
+      }
+    }
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     fxCanvas.width = W * dpr; fxCanvas.height = H * dpr;
@@ -365,67 +374,101 @@
 
   /* ================= intricate Flare & Dim Star butterflies ================= */
   var butterflies = [], heroBf = null, heroBfState = null, cursorBf = null;
-  function bfSide(far, dim){
-    var fore = far ? "bf-far" : (dim ? "bf-dim-fore" : "bf-fore");
-    var hind = far ? "bf-far" : (dim ? "bf-dim-hind" : "bf-hind");
-    return '<g class="bf-hind">' +
-        '<path d="M94 78 C77 71 56 73 43 81 C38 85 38 91 44 93 C37 98 39 104 46 105 ' +
-          'C43 111 49 116 57 112 C70 106 84 95 91 86 C94 82 95 80 94 78 Z" ' +
-          'fill="url(#' + hind + ')" stroke="rgba(198,247,255,.78)" stroke-width=".95"/>' +
-        '<path d="M55 106 C46 113 37 121 25 126 C35 117 43 108 48 98 Z" ' +
-          'fill="url(#' + hind + ')" opacity=".84"/>' +
-        '<path d="M94 78 C78 78 65 82 54 91 L87 84 Z" fill="url(#bf-crystal)" opacity=".45"/>' +
-        '<g stroke="rgba(242,254,255,.48)" stroke-width=".72" fill="none" stroke-linecap="round">' +
-          '<path d="M93 79 C75 77 58 79 45 85"/>' +
-          '<path d="M92 81 C77 85 62 92 48 99"/>' +
-          '<path d="M91 84 C77 92 63 101 52 109"/>' +
-          '<path d="M68 83 C60 88 53 94 45 102"/>' +
-        '</g>' +
-        '<circle cx="51" cy="87" r=".95" fill="rgba(245,254,255,.82)"/>' +
-        '<circle cx="53" cy="100" r=".8" fill="rgba(215,249,255,.72)"/>' +
-        '<circle cx="42" cy="112" r=".7" fill="rgba(235,253,255,.68)"/>' +
-      '</g>' +
-      '<g class="bf-fore">' +
-        '<path d="M96 74 C88 45 68 18 37 2 C31 -1 26 3 28 11 C32 35 42 58 58 70 ' +
-          'C70 79 86 80 96 74 Z" fill="url(#' + fore + ')" ' +
-          'stroke="rgba(205,248,255,.9)" stroke-width="1"/>' +
-        '<path d="M96 74 C86 54 74 38 60 28 C66 46 72 60 82 71 Z" fill="url(#bf-crystal)" opacity=".65"/>' +
-        '<path d="M95 73 C84 46 65 22 38 4" stroke="rgba(255,255,255,.76)" stroke-width=".95" fill="none" stroke-linecap="round"/>' +
-        '<g stroke="rgba(240,253,255,.5)" stroke-width=".72" fill="none" stroke-linecap="round">' +
-          '<path d="M94 73 C77 50 57 30 35 12"/>' +
-          '<path d="M94 74 C74 58 53 44 33 31"/>' +
-          '<path d="M94 75 C77 66 57 59 40 50"/>' +
-          '<path d="M74 42 C63 37 52 36 42 38"/>' +
-          '<path d="M68 56 C58 53 49 53 41 56"/>' +
-        '</g>' +
-        '<circle cx="38" cy="10" r="1.2" fill="rgba(255,255,255,.92)"/>' +
-        '<circle cx="44" cy="21" r=".95" fill="rgba(220,250,255,.82)"/>' +
-        '<circle cx="52" cy="36" r=".85" fill="rgba(205,246,255,.72)"/>' +
-        '<circle cx="45" cy="45" r=".7" fill="rgba(235,252,255,.74)"/>' +
-      '</g>';
+  // Paint one translucent sky in wing coordinates, shared by every SVG instance.
+  function paintWingSky(){
+    const sky = document.createElement("canvas");
+    sky.width = 360;
+    sky.height = 560;
+    const ctx = sky.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(4, 4);
+    let seed = 7231;
+    function random(){
+      seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+      return seed / 4294967296;
+    }
+    function haze(x,y,rx,ry,color,angle){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      ctx.scale(rx,ry);
+      const glow = ctx.createRadialGradient(0,0,0,0,0,1);
+      glow.addColorStop(0,color);
+      glow.addColorStop(1,"transparent");
+      ctx.fillStyle = glow;
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+    // The wisps follow the long axis of each lobe, leaving the ink rim dark.
+    ctx.globalCompositeOperation = "lighter";
+    for (const [x,y,angle,length] of [[49,45,.58,31],[56,87,.12,19],[69,107,-.85,14]]){
+      for (let i=0; i<125; i++){
+        const t = random()*2-1;
+        const v = 3*Math.sin(t*5) + (random()+random()-1)*12;
+        const r = 1+random()*10;
+        haze(x+t*length*Math.cos(angle)-v*Math.sin(angle),
+             y+t*length*Math.sin(angle)+v*Math.cos(angle),
+             r, r*(.12+random()*.55), i%3 ? "#218cdc20" : "#6255dc28", angle);
+      }
+    }
+    for (let i=0; i<610; i++){
+      const x = 20+random()*64, y = 14+random()*106;
+      const r = .08 + Math.pow(random(),5)*.48;
+      ctx.fillStyle = i%6 ? "#b8eaff" : "#fff0c8";
+      ctx.globalAlpha = .22+random()*.66;
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for(const [x,y] of [[28,32],[44,48],[59,59],[58,27],[48,86],[64,97],[68,111]]){
+      haze(x,y,5,5,"#59b4ffc0",0);
+      haze(x,y,2,2,"#adfaff",0);
+    }
+    // Warm light diffuses from the inner streaks into the blue pigment.
+    haze(54,36,19,5,"#ffd58068",.72);
+    haze(68,47,13,4,"#96fff78a",.85);
+    haze(69,79,14,5,"#ffda866b",-.51);
+    document.getElementById("wing-sky").setAttribute("href",sky.toDataURL());
+  }
+  function bfSide(){
+    return `<g class="bf-hind"><use href="#side-hind"/>
+        <g class="ink-scatter">
+          <path d="M32 121Q14 123 10 114L18 122Z M46 86l-7 -4 4 6Z"/>
+          <path d="M58 110l-8 5 3 -4Z M19 117l-7 -8 1 5Z"/>
+        </g>
+      </g>
+      <g class="bf-fore"><use href="#side-fore"/>
+        <g class="ink-scatter">
+          <path d="M45 41l-5 -6 1 6Z M34 20L17 11 24 17Z"/>
+          <path d="M52 67Q40 62 39 56L43 65Z M43 32l-6 -8 2 6Z"/>
+          <path d="M39 48l-5 -4 1 5Z M60 76l-9 -5 4 5Z"/>
+        </g>
+        <g class="flight-star"><use href="#wing-light" transform="translate(57 47) scale(2)"/></g>
+      </g>`;
   }
   function butterflySVG(variant){
-    var dim = variant === "dim";
-    return '<svg viewBox="0 0 180 140" width="100%" height="100%" aria-hidden="true">' +
-      '<g class="bf-far" opacity=".54" transform="translate(13,-5)">' + bfSide(true, dim) + '</g>' +
-      '<path d="M103 69 C93 76 78 84 62 90 C57 92 58 96 63 95 C79 92 95 83 103 75 Z" fill="url(#bf-body)"/>' +
-      '<ellipse cx="100" cy="71" rx="8.2" ry="5" fill="url(#bf-body)" transform="rotate(-24 100 71)"/>' +
-      '<circle cx="108" cy="66" r="3" fill="#e8fbff"/>' +
-      '<path d="M110 63 C117 55 124 50 133 48 M109 62 C113 52 120 46 126 42" ' +
-        'stroke="rgba(224,250,255,.78)" stroke-width=".85" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="133" cy="48" r="1.15" fill="#ffffff"/>' +
-      '<circle cx="126" cy="42" r="1.05" fill="#ffffff"/>' +
-      '<ellipse cx="98" cy="72" rx="15" ry="9.5" fill="url(#bf-core)"/>' +
-      '<g class="bf-near">' + bfSide(false, dim) + '</g>' +
-    '</svg>';
+    return `<svg viewBox="0 0 180 140" width="100%" height="100%" aria-hidden="true" class="flying-ink ${variant}">
+      <g class="bf-far" opacity=".86">${bfSide()}</g>
+      <use href="#side-body"/>
+      <g class="bf-near">${bfSide()}</g>
+    </svg>`;
   }
-  function setFlap(parts, f){
-    var aF = -8 + (1 - f) * 12, syF = .18 + .87 * f, sxF = 1 - (1 - f) * .025;
-    var aH = -4 + (1 - f) * 15, syH = f > 0 ? .45 + .55 * f : .45 + .3 * f;
-    parts.fore.setAttribute("transform",
-      "translate(96 74) rotate(" + aF.toFixed(1) + ") scale(" + sxF.toFixed(3) + " " + syF.toFixed(3) + ") translate(-96 -74)");
-    parts.hind.setAttribute("transform",
-      "translate(96 74) rotate(" + aH.toFixed(1) + ") scale(1 " + syH.toFixed(3) + ") translate(-96 -74)");
+  function setFlap(parts, f, far){
+    // Project the wing span onto the viewing plane around a shared body axis.
+    // The distant wing rises above the body as the nearer one sweeps towards us.
+    const angle = .18 + .85 * clamp01((.96 - f) / 1.78);
+    const depth = Math.sin(angle);
+    const tilt = Math.cos(angle);
+    const x = far ? .55 - .14 * depth : .88 + .08 * depth;
+    const shear = far ? -.83 - .14 * depth : -.27 + .36 * depth;
+    const lift = tilt + (far ? .42 : -.24) * depth;
+    function project(wing, lag){
+      const matrix = [x, -.045, shear * lag, lift * lag + (1 - lag)].map(n => n.toFixed(3));
+      wing.setAttribute("transform", `translate(122 90) matrix(${matrix.join(" ")} 0 0) translate(-122 -90)`);
+    }
+    project(parts.fore, 1);
+    project(parts.hind, .65);
   }
   function bfParts(el){
     return {
@@ -456,7 +499,7 @@
     var fl = flightCycle(t, state.period, state.offset);
     var flFar = flightCycle(t - .07, state.period, state.offset);
     setFlap({ fore: state.parts.nearFore, hind: state.parts.nearHind }, fl.f);
-    setFlap({ fore: state.parts.farFore, hind: state.parts.farHind }, flFar.f);
+    setFlap({ fore: state.parts.farFore, hind: state.parts.farHind }, flFar.f, true);
     return fl;
   }
   function makeButterfly(size, opacity, blur, variant){
@@ -472,31 +515,35 @@
     document.body.appendChild(el);
     return el;
   }
-  function initButterflies(){
-    if (reduced) return;
+  function syncBackgroundButterflies(){
     var depths = [
-      { size: 46, opacity: .72, blur: 0, variant: "flare" },
-      { size: 36, opacity: .60, blur: .35, variant: "dim" },
-      { size: 28, opacity: .44, blur: 1.1, variant: "dim" }
+      { size: 52, opacity: .94, blur: 0, variant: "flare" },
+      { size: 39, opacity: .83, blur: .15, variant: "dim" },
+      { size: 31, opacity: .62, blur: .55, variant: "dim" }
     ];
     var count = window.innerWidth < 760 ? 1 : 3;
-    for (var i = 0; i < count; i++){
+    while (butterflies.length > count) butterflies.pop().el.remove();
+    for (var i = butterflies.length; i < count; i++){
       var d = depths[i];
       var el = makeButterfly(d.size, d.opacity, d.blur, d.variant);
+      const heading = Math.random() * Math.PI * 2;
       butterflies.push({
-        el: el, parts: bfParts(el),
-        x: Math.random() * window.innerWidth,
-        baseY: window.innerHeight * (.14 + Math.random() * .6),
-        phase: Math.random() * Math.PI * 2,
-        speed: .28 + Math.random() * .34,
-        dir: Math.random() < .5 ? 1 : -1,
-        bobAmp: 10 + Math.random() * 18,
-        size: d.size,
-        period: 3.1 + Math.random() * 1.3,
-        offset: Math.random() * 4,
-        lastTrail: 0
+        el: el, parts: bfParts(el), size: d.size,
+        x: W * (.12 + .76 * (i + Math.random()) / count),
+        y: H * (.22 + Math.random() * .54),
+        heading, course: heading, turn: 0, nextTurn: 0,
+        speed: 40, cruise: 38 + d.size * .68,
+        phase: Math.random() * Math.PI * 2, frequency: 3 + Math.random(),
+        burst: .5 + Math.random(), power: 1, glide: false,
+        facing: Math.cos(heading) < 0 ? -1 : 1, side: Math.cos(heading) < 0 ? -1 : 1,
+        lastTrail: 0, trail: []
       });
     }
+  }
+  function initButterflies(){
+    if (reduced) return;
+    syncBackgroundButterflies();
+    if (heroBf) return;
     heroBf = document.createElement("div");
     heroBf.className = "butterfly hero-butterfly";
     heroBf.setAttribute("aria-hidden", "true");
@@ -520,25 +567,109 @@
       };
     }
   }
-  function moveButterflies(t, dt){
-    var ts = t / 1000;
-    for (var i = 0; i < butterflies.length; i++){
-      var b = butterflies[i];
-      var fl = driveFlap(b, ts);
-      b.x += b.speed * b.dir * (1 + fl.push * .9);
-      if (b.dir > 0 && b.x > W + 90){ b.x = -90; b.baseY = H * (.12 + Math.random() * .64); }
-      if (b.dir < 0 && b.x < -90){ b.x = W + 90; b.baseY = H * (.12 + Math.random() * .64); }
-      var y = b.baseY + Math.sin(ts * .7 + b.phase) * b.bobAmp + fl.bob * 7;
-      var tilt = fl.pitch * 7 + Math.cos(ts * .7 + b.phase) * 4;
-      var flip = b.dir > 0 ? 1 : -1;
-      b.el.style.transform =
-        "translate(" + b.x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" +
-        (tilt * flip).toFixed(1) + "deg) scaleX(" + flip + ")";
-      if (t - b.lastTrail > 160 && Math.random() < .65){
-        b.lastTrail = t;
-        spawnSparks(b.x + b.size * .46, y + b.size * .35, 1, .12);
+  // Correlated random walk, as in https://github.com/radchukv/RBB_CRW
+  // Sample the von Mises density by rejection only when a new leg starts.
+  function flightTurn(kappa){
+    let turn;
+    do {
+      turn = (Math.random() * 2 - 1) * Math.PI;
+    } while (Math.random() > Math.exp(kappa * (Math.cos(turn) - 1)));
+    return turn;
+  }
+
+  function traceFlight(b, y, t){
+    const trail = b.trail;
+    while (trail.length && t - trail[0].t > 730) trail.shift();
+    if (!trail.length || t - trail[trail.length - 1].t >= 32){
+      trail.push({x:b.x, y:y + b.size * .1, t});
+    }
+    fxCtx.save();
+    fxCtx.fillStyle = "#bcefff";
+    fxCtx.strokeStyle = "#8edfff";
+    fxCtx.lineWidth = .85;
+    for (let i = 1; i < trail.length; i++){
+      const p = trail[i], prev = trail[i-1];
+      const fade = (1 - (t - p.t) / 730) * b.size / 52;
+      fxCtx.globalAlpha = .34 * fade;
+      fxCtx.beginPath();
+      fxCtx.moveTo(prev.x, prev.y);
+      fxCtx.lineTo(p.x, p.y);
+      fxCtx.stroke();
+      if (Math.floor(p.t / 100) !== Math.floor(prev.t / 100)){
+        fxCtx.globalAlpha = .83 * fade;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, .35 + fade, 0, Math.PI * 2);
+        fxCtx.fill();
       }
     }
+    fxCtx.restore();
+  }
+
+  function flyBackground(b, dt, t){
+    const approach = rate => 1 - Math.exp(-rate * dt);
+    b.nextTurn -= dt;
+    if (b.nextTurn <= 0){
+      const searching = Math.random() < .36;
+      b.course = b.heading + flightTurn(searching ? .65 : 3.1);
+      b.nextTurn = .72 + Math.random() * 1.18;
+    }
+
+    // Anticipate the viewport edge, steering inward before reaching it.
+    const marginX = Math.min(140, W * .24), marginY = Math.min(135, H * .25);
+    const pressure = (v, span, margin) =>
+      clamp01(1 - v / margin) - clamp01(1 - (span - v) / margin);
+    const px = pressure(b.x + Math.cos(b.heading) * 35, W, marginX);
+    const py = pressure(b.y + Math.sin(b.heading) * 35, H, marginY);
+    const course = Math.atan2(Math.sin(b.course) + py * 3, Math.cos(b.course) + px * 3);
+    const delta = course - b.heading;
+    const error = Math.atan2(Math.sin(delta), Math.cos(delta));
+    b.turn += (Math.max(-2.65, Math.min(2.65, error * 2.3)) - b.turn) * approach(5);
+    b.heading += b.turn * dt;
+    if (Math.abs(px) + Math.abs(py) > .6) b.course = course;
+
+    // A few strokes, then a short glide. Both wings and the body share a phase.
+    b.burst -= dt;
+    if (b.burst <= 0){
+      b.glide = !b.glide;
+      b.burst = b.glide ? .28 + Math.random() * .56 : .85 + Math.random() * 1.18;
+      if (!b.glide) b.frequency = 3.1 + Math.random() * 1.25;
+    }
+    const bank = Math.min(1, Math.abs(b.turn) / 2);
+    b.power += ((b.glide ? .09 + bank * .35 : 1) - b.power) * approach(8);
+    b.phase += 2 * Math.PI * b.frequency * (.46 + .54 * b.power) * dt;
+    const stroke = Math.sin(b.phase);
+    const wing = phase => .57 + b.power * (.85 * Math.cos(phase) - .48);
+    setFlap({fore:b.parts.nearFore, hind:b.parts.nearHind}, wing(b.phase));
+    setFlap({fore:b.parts.farFore, hind:b.parts.farHind}, wing(b.phase - .32), true);
+
+    const pace = b.cruise * (W < 760 ? .76 : 1) * (.56 + .65 * b.power) * (1 - .4 * bank);
+    b.speed += (pace - b.speed) * approach(3);
+    const advance = b.speed * (1 + .24 * b.power * stroke);
+    const vx = advance * Math.cos(b.heading);
+    const vy = advance * Math.sin(b.heading) * .8 + 19 - 27 * b.power;
+    b.x += vx * dt;
+    b.y += vy * dt;
+    const y = b.y + Math.cos(b.phase - .65) * b.power * b.size * .065;
+    // Foreshorten the silhouette as it turns through a head-on view.
+    const facing = Math.tanh(Math.cos(b.heading) * 4);
+    b.facing += (facing - b.facing) * approach(7);
+    const pitch = Math.atan2(vy, Math.abs(vx) + 22) * 37 + 6 * stroke * b.power;
+    const tilt = pitch * b.facing + b.turn * 3;
+    const scale = .94 + .06 * Math.sin(b.heading);
+    if (Math.abs(b.facing) > .08) b.side = Math.sign(b.facing);
+    const width = b.side * (.26 + .74 * Math.abs(Math.tanh(1.6 * b.facing)) / .92);
+    b.el.style.transform = `translate(${b.x - b.size / 2}px,${y - b.size * .39}px) rotate(${tilt}deg) scale(${width * scale},${scale})`;
+    traceFlight(b, y, t);
+    if (t - b.lastTrail > 125){
+      b.lastTrail = t;
+      spawnSparks(b.x - b.facing * b.size * .19, y + b.size * .14, 1, .15);
+    }
+  }
+
+  function moveButterflies(t, dt){
+    var ts = t / 1000;
+    const stepSeconds = Math.max(0, Math.min(.05, dt));
+    for (const butterfly of butterflies) flyBackground(butterfly, stepSeconds, t);
     if (heroBfState){
       var hf = driveFlap(heroBfState, ts);
       heroBfState.bob = hf.bob * 9;
@@ -603,7 +734,8 @@
   var artwork = [
     { title: "群蝶入海", image: "butterfly-sea", mobile: "butterfly-sea-mobile", alt: "蓝蝶与花海之间，守岸人向漂泊者张开双臂。" },
     { title: "极光漫步", image: "starlit-tide", alt: "守岸人赤足踏在发光的海面上，头顶是星海与极光。" },
-    { title: "月下潮汐", image: "moonlit-shore", alt: "守岸人独自站在月夜的海岸边，裙摆的星光拖在潮汐里。" }
+    { title: "月下潮汐", image: "moonlit-shore", alt: "守岸人独自站在月夜的海岸边，裙摆的星光拖在潮汐里。" },
+    { title: "指间星蝶", image: "resonator", alt: "守岸人微微侧身，指间停着一只蓝蝶。" }
   ];
   var artIndex = 0;
   var heroImage = document.getElementById("hero-img");
@@ -614,7 +746,8 @@
     heroImage.src = "assets/" + art.image + ".webp";
     heroImage.alt = art.alt;
     heroImage.parentElement.dataset.art = artIndex;
-    hero.style.setProperty("--scene-art", "url(assets/" + art.image + ".webp)");
+    hero.style.setProperty("--scene-art", "url(assets/" + (art.image === "resonator" ? "moonlit-shore" : art.image) + ".webp)");
+    if (!reduced) heroImage.parentElement.animate([{opacity: .12}, {opacity: 1}], {duration: 620, easing: "ease-out"});
     document.getElementById("art-title").textContent = art.title;
     document.getElementById("art-index").textContent = "0" + (artIndex + 1);
   }
@@ -627,7 +760,11 @@
     chapters.classList.toggle("open", open);
     menuButton.setAttribute("aria-expanded", String(open));
   }
-  menuButton.addEventListener("click", function(){ setMenu(!chapters.classList.contains("open")); });
+  menuButton.addEventListener("click", function(event){
+    const open = !chapters.classList.contains("open");
+    setMenu(open);
+    if (open && event.detail === 0) chapters.querySelector("a").focus();
+  });
   document.addEventListener("click", function(event){
     if (!menuButton.contains(event.target)) setMenu(false);
   });
@@ -783,7 +920,7 @@
   }
 
   /* ================= main loop ================= */
-  var lastFrameT = performance.now();
+  var lastFrameT = performance.now(), animationFrame;
   function loop(t){
     var dt = (t - lastFrameT) / 1000;
     lastFrameT = t;
@@ -802,16 +939,44 @@
         ringEl.style.transform = "translate(" + (ring.x - 8).toFixed(1) + "px," + (ring.y - 8).toFixed(1) + "px) rotate(" + ((t * .02) % 360).toFixed(1) + "deg) scale(" + ring.scale.toFixed(3) + ")";
       }
       scrollFx();
-      requestAnimationFrame(loop);
+      animationFrame = requestAnimationFrame(loop);
     }
   }
   resize();
-  initButterflies();
-  if (reduced){ drawSky(0); scrollFx(); window.addEventListener("scroll", scrollFx, { passive: true }); }
-  else { requestAnimationFrame(loop); }
+  paintWingSky();
+  function syncMotion(){
+    reduced = motionPreference.matches;
+    cancelAnimationFrame(animationFrame);
+    window.removeEventListener("scroll", scrollFx);
+    scrub.init = false;
+    if (reduced){
+      clearWatch();
+      shore.style.clipPath = shoreImg.style.transform = "";
+      shoreCaption.style.opacity = shoreCaption.style.transform = "";
+      sparks.length = cursorTrail.length = starBirths.length = meteors.length = 0;
+      for (const b of butterflies) b.trail.length = 0;
+      drawSky(0);
+      scrollFx();
+      window.addEventListener("scroll", scrollFx, { passive: true });
+    } else {
+      initButterflies();
+      lastFrameT = performance.now();
+      scrollFx();
+      animationFrame = requestAnimationFrame(loop);
+    }
+  }
+  syncMotion();
+  motionPreference.addEventListener("change", function(){
+    pointer.active = false;
+    orbEl.style.opacity = ringEl.style.opacity = 0;
+    if (cursorBf) cursorBf.el.style.opacity = 0;
+    syncMotion();
+    restartAuto();
+  });
   window.addEventListener("resize", function(){
     resize();
     if (reduced) drawSky(0);
+    else syncBackgroundButterflies();
   });
 
   /* ================= pointer: butterfly pursuit, sparks, ripples ================= */
@@ -823,6 +988,7 @@
       pointer.active = true;
       orb.x = ring.x = e.clientX; orb.y = ring.y = e.clientY;
       if (cursorBf){
+        cursorTrail.length = 0;
         cursorBf.x = e.clientX - 54;
         cursorBf.y = e.clientY + 26;
         cursorBf.vx = 90; cursorBf.vy = -40;
@@ -1151,8 +1317,8 @@
   qFrom.textContent = "—— " + quotes[0].from;
 
   function restartAuto(){
-    if (reduced) return;
     clearInterval(qTimer);
+    if (reduced) return;
     qTimer = setInterval(function(){
       if (!voiceAudio.paused) return;
       showQuote(qIndex + 1, false);
